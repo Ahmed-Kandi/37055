@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.Main;
 
 /**
  * Robot configuration names. These must match the Driver Station robot config exactly.
