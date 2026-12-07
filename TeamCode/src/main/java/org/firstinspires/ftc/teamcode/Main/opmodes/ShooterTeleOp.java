@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.Main.subsystems.ShooterSubsystem;
  *   - Left trigger:  pollen shooter (variable power based on how far pressed)
  *   - Y button: fire both shooters at default power
  */
-@TeleOp(name = "BioBuzz Shooter TeleOp")
+//@TeleOp(name = "BioBuzz Shooter TeleOp")
 public class ShooterTeleOp extends LinearOpMode {
 
     @Override

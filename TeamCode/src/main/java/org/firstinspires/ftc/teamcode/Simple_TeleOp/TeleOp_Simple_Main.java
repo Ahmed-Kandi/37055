@@ -4,8 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-
-import org.firstinspires.ftc.teamcode.HardwareNames;
+import com.qualcomm.robotcore.hardware.Servo;
 
 
 /**
@@ -20,18 +19,54 @@ import org.firstinspires.ftc.teamcode.HardwareNames;
  *   Y - pollen shooter
  *   D-pad down - reverse intake and transfer (unjam)
  */
-@TeleOp(name = "Simple TeleOp (Backup)")
+
+
+/*
+    What to find:
+     - all eight correct motor directions; reverse direction in code if needed
+     - servos' close and open positions, then input the value in code (need to test positions)
+     - Tune for optimal velocity and PIDF values fo shooters (use testing programs in other classes)
+     - Adjust tolerances
+ */
+@TeleOp(name = "Main TeleOp")
 public class TeleOp_Simple_Main extends OpMode {
-    // Mechanism powers (0.0 - 1.0) - tune on the robot
     static final double INTAKE_POWER = 1.0;
     static final double TRANSFER_POWER = 1.0;
     static final double NECTAR_SHOOTER_POWER = 1.0;
     static final double POLLEN_SHOOTER_POWER = 1.0;
+    static final double targetV_nectar = 1430; // placeholder; change value as needed
+    static final double targetV_pollen = 1250; // placeholder; change value as needed
+
 
     DcMotorEx frontLeft, frontRight, backLeft, backRight;
     DcMotorEx intake, transfer;
     DcMotorEx shooter_nectar, shooter_pollen;
 
+    // Gates
+    Servo gate_pollen;
+    double open_gate_pollen = 0.4; // adjust gate values
+    double close_gate_pollen = 0.0;
+    Servo gate_nectar;
+    double open_gate_nectar = 0.4;
+    double close_gate_nectar = 0.6;
+
+    // Shooter variables
+    double deltaV_pollen;
+    double deltaV_nectar;
+    double currentV_pollen;
+    double currentV_nectar;
+    double tolerance_pollen = 100; // adjust as needed
+    double tolerance_nectar = 120; //adjust as needed
+
+    //PIDFs - adjust all placeholder values once tuning is complete (as of Dec 6, all are still incomplete)
+    double kP_pol = 1.30;
+    double kI_pol = 1.05;
+    double kD_pol = 0;
+    double kF_pol = 10.5;
+    double kP_nect = 1.65;
+    double kI_nect = 1.25;
+    double kD_nect = 0;
+    double kF_nect = 12.5;
 
     @Override
     public void init() {
@@ -43,16 +78,20 @@ public class TeleOp_Simple_Main extends OpMode {
     @Override
     public void loop() {
         robotCentricDrive();
+        measure();
 
-        if (gamepad1.dpad_down) {
-            intake.setPower(-INTAKE_POWER);
-            transfer.setPower(-TRANSFER_POWER);
-        } else {
-            intake.setPower(gamepad1.a ? INTAKE_POWER : 0);
-            transfer.setPower(gamepad1.b ? TRANSFER_POWER : 0);
+        if (gamepad1.left_trigger > 0.3) {
+            intake.setPower(INTAKE_POWER);
+            transfer.setPower(TRANSFER_POWER);
         }
-        shooter_nectar.setPower(gamepad1.x ? NECTAR_SHOOTER_POWER : 0);
-        shooter_pollen.setPower(gamepad1.y ? POLLEN_SHOOTER_POWER : 0);
+
+        if (gamepad1.a) {
+            shootAll();
+        }
+
+        if (gamepad1.x) {
+            forceShootAll();
+        }
 
         telemetry.addData("Intake (A)", intake.getPower());
         telemetry.addData("Transfer (B)", transfer.getPower());
@@ -85,16 +124,20 @@ public class TeleOp_Simple_Main extends OpMode {
 
     private void setHardwareMappings() {
         // Control Hub
-        frontLeft = hardwareMap.get(DcMotorEx.class, HardwareNames.FRONT_LEFT);
-        frontRight = hardwareMap.get(DcMotorEx.class, HardwareNames.FRONT_RIGHT);
-        backLeft = hardwareMap.get(DcMotorEx.class, HardwareNames.BACK_LEFT);
-        backRight = hardwareMap.get(DcMotorEx.class, HardwareNames.BACK_RIGHT);
+        frontLeft = hardwareMap.get(DcMotorEx.class, "FrontLeft");
+        frontRight = hardwareMap.get(DcMotorEx.class, "FrontRight");
+        backLeft = hardwareMap.get(DcMotorEx.class, "BackLeft");
+        backRight = hardwareMap.get(DcMotorEx.class, "BackRight");
 
         // Expansion Hub
-        intake = hardwareMap.get(DcMotorEx.class, HardwareNames.INTAKE);
-        transfer = hardwareMap.get(DcMotorEx.class, HardwareNames.TRANSFER);
-        shooter_nectar = hardwareMap.get(DcMotorEx.class, HardwareNames.NECTAR_SHOOTER);
-        shooter_pollen = hardwareMap.get(DcMotorEx.class, HardwareNames.POLLEN_SHOOTER);
+        shooter_nectar = hardwareMap.get(DcMotorEx.class, "shooter 1");
+        shooter_pollen = hardwareMap.get(DcMotorEx.class, "shooter 2");
+        intake = hardwareMap.get(DcMotorEx.class, "intake");
+        transfer = hardwareMap.get(DcMotorEx.class, "transfer");
+        //Servos
+        gate_pollen = hardwareMap.get(Servo.class, "pollen gate");
+        gate_nectar = hardwareMap.get(Servo.class, "nectar gate");
+        
     }
 
     private void setMotorsBehaviors() {
@@ -116,8 +159,13 @@ public class TeleOp_Simple_Main extends OpMode {
         backRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        shooter_nectar.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        shooter_pollen.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        shooter_nectar.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        shooter_pollen.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        //PIDFs
+        shooter_pollen.setVelocityPIDFCoefficients(kP_pol, kI_pol, kD_pol, kF_pol);
+        shooter_nectar.setVelocityPIDFCoefficients(kP_nect, kI_nect, kD_nect, kF_nect);
+
     }
 
     private void setMotorsDirections() {
@@ -133,4 +181,52 @@ public class TeleOp_Simple_Main extends OpMode {
         shooter_nectar.setDirection(DcMotor.Direction.REVERSE);
         shooter_pollen.setDirection(DcMotor.Direction.FORWARD);
     }
+
+    private void shootAll() {
+        shootPollen();
+        shootNectar();
+         if (deltaV_nectar > Math.abs(tolerance_nectar) && deltaV_pollen > Math.abs(tolerance_pollen)) {
+             intake.setPower(0);
+             transfer.setPower(0);
+         }
+    }
+
+    private void forceShootAll() {
+        gate_pollen.setPosition(open_gate_pollen);
+        gate_nectar.setPosition(open_gate_nectar);
+        shooter_nectar.setPower(1.0);
+        shooter_pollen.setPower(1.0);
+    }
+
+    private void shootPollen() {
+        shooter_pollen.setVelocity(targetV_pollen);
+        if (deltaV_pollen < Math.abs(tolerance_pollen)) {
+            intake.setPower(INTAKE_POWER);
+            transfer.setPower(TRANSFER_POWER);
+            gate_pollen.setPosition(open_gate_pollen);
+        }
+        else {
+            gate_pollen.setPosition(close_gate_pollen);
+        }
+    }
+
+    private void shootNectar() {
+        shooter_nectar.setVelocity(targetV_nectar);
+        if (deltaV_nectar < Math.abs(tolerance_nectar)) {
+            intake.setPower(INTAKE_POWER);
+            transfer.setPower(TRANSFER_POWER);
+            gate_nectar.setPosition(open_gate_nectar);
+        }
+        else {
+            gate_nectar.setPosition(close_gate_nectar);
+        }
+    }
+
+    private void measure() {
+        currentV_pollen = shooter_pollen.getVelocity();
+        currentV_nectar = shooter_nectar.getVelocity();
+        deltaV_pollen = (targetV_pollen - currentV_pollen);
+        deltaV_nectar = (targetV_nectar - currentV_nectar);
+    }
+
 }

@@ -7,10 +7,10 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-@Autonomous(name = "Leave Auto")
+//@Autonomous(name = "Leave Auto")
 public class Simple_Auto extends OpMode {
 
-    DcMotorEx frontLeft, frontRight, backLeft, backRight;
+    DcMotorEx frontLeft, frontRight, backLeft, backRight, shooter_pollen, shooter_nectar;
     ElapsedTime runtime;
 
     double duration = 3;
@@ -31,6 +31,9 @@ public class Simple_Auto extends OpMode {
             backLeft.setPower(0.5);
             backRight.setPower(0.5);
         }
+        if (runtime.seconds() > duration + 3) {
+
+        }
     }
 
     private void setHardwareMappings() {
@@ -38,6 +41,9 @@ public class Simple_Auto extends OpMode {
         frontRight = hardwareMap.get(DcMotorEx.class, "FrontRight");
         backLeft = hardwareMap.get(DcMotorEx.class, "BackLeft");
         backRight = hardwareMap.get(DcMotorEx.class, "BackRight");
+        shooter_nectar = hardwareMap.get(DcMotorEx.class, "shooter 1");
+        shooter_pollen = hardwareMap.get(DcMotorEx.class, "shooter 2");
+
     }
     private void setMotorsBehaviors() {
         // drive motors
