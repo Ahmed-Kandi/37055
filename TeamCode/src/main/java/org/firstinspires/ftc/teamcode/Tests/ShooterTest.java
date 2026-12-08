@@ -4,7 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-@TeleOp(name="Shooter Test")
+//@TeleOp(name="Shooter Test")
 public class ShooterTest extends OpMode {
     DcMotorEx motor1;
 
