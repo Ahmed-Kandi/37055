@@ -4,21 +4,8 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
-
-
-/**
- * Simple backup TeleOp. Each mechanism motor is on its own button and only runs while held.
- *
- * Controls (gamepad1):
- *   Left stick    - drive forward/back and strafe (mecanum)
- *   Right stick x - turn
- *   A - intake (also pushes nectar up to the nectar shooter)
- *   B - transfer (pushes pollen up to the pollen shooter)
- *   X - nectar shooter
- *   Y - pollen shooter
- *   D-pad down - reverse intake and transfer (unjam)
- */
 
 
 /*
@@ -80,23 +67,38 @@ public class TeleOp_Simple_Main extends OpMode {
         robotCentricDrive();
         measure();
 
-        if (gamepad1.left_trigger > 0.3) {
+        if (gamepad1.left_trigger > 0.2) {
             intake.setPower(INTAKE_POWER);
             transfer.setPower(TRANSFER_POWER);
+        } else { // switch to else if later
+            intake.setPower(0.0);
+            transfer.setPower(0.0);
         }
-
         if (gamepad1.a) {
             shootAll();
         }
-
-        if (gamepad1.x) {
-            forceShootAll();
+        else {
+            shooter_pollen.setVelocity(0);
+            shooter_nectar.setVelocity(0);
         }
+//      if (gamepad1.x) {
+//            forceShootAll();
+//      }
+//        if (Math.abs(deltaV_pollen) > tolerance_pollen && Math.abs(currentV_nectar) > tolerance_nectar)  {
+//            intake.setPower(0.0);
+//            transfer.setPower(0.0);
+//        }
+//        else {
+//            intake.setPower(INTAKE_POWER);
+//            transfer.setPower(TRANSFER_POWER);
+//        }
 
         telemetry.addData("Intake (A)", intake.getPower());
         telemetry.addData("Transfer (B)", transfer.getPower());
         telemetry.addData("Nectar shooter (X)", shooter_nectar.getPower());
         telemetry.addData("Pollen shooter (Y)", shooter_pollen.getPower());
+        telemetry.addData("Intake motor power", intake.getPower());
+
         telemetry.update();
     }
 
@@ -111,32 +113,32 @@ public class TeleOp_Simple_Main extends OpMode {
         double backRightPower = y + x - rx;
 
         // Keep all powers in [-1, 1] while preserving their ratios
-        double max =
-                Math.max(1.0, Math.max(
-                        Math.max(Math.abs(frontLeftPower), Math.abs(frontRightPower)),
-                        Math.max(Math.abs(backLeftPower), Math.abs(backRightPower))));
+//        double max =
+//                Math.max(1.0, Math.max(
+//                        Math.max(Math.abs(frontLeftPower), Math.abs(frontRightPower)),
+//                        Math.max(Math.abs(backLeftPower), Math.abs(backRightPower))));
 
-        frontLeft.setPower(frontLeftPower / max);
-        backLeft.setPower(backLeftPower / max);
-        frontRight.setPower(frontRightPower / max);
-        backRight.setPower(backRightPower / max);
+        frontLeft.setPower(frontLeftPower); // divide by max later if needed
+        backLeft.setPower(backLeftPower);
+        frontRight.setPower(frontRightPower);
+        backRight.setPower(backRightPower);
     }
 
     private void setHardwareMappings() {
         // Control Hub
-        frontLeft = hardwareMap.get(DcMotorEx.class, "FrontLeft");
-        frontRight = hardwareMap.get(DcMotorEx.class, "FrontRight");
-        backLeft = hardwareMap.get(DcMotorEx.class, "BackLeft");
-        backRight = hardwareMap.get(DcMotorEx.class, "BackRight");
+        frontLeft = hardwareMap.get(DcMotorEx.class, "frontLeft");
+        frontRight = hardwareMap.get(DcMotorEx.class, "frontRight");
+        backLeft = hardwareMap.get(DcMotorEx.class, "backLeft");
+        backRight = hardwareMap.get(DcMotorEx.class, "backRight");
 
         // Expansion Hub
-        shooter_nectar = hardwareMap.get(DcMotorEx.class, "shooter 1");
-        shooter_pollen = hardwareMap.get(DcMotorEx.class, "shooter 2");
+        shooter_nectar = hardwareMap.get(DcMotorEx.class, "shooter1");
+        shooter_pollen = hardwareMap.get(DcMotorEx.class, "shooter2");
         intake = hardwareMap.get(DcMotorEx.class, "intake");
         transfer = hardwareMap.get(DcMotorEx.class, "transfer");
         //Servos
-        gate_pollen = hardwareMap.get(Servo.class, "pollen gate");
-        gate_nectar = hardwareMap.get(Servo.class, "nectar gate");
+        gate_pollen = hardwareMap.get(Servo.class, "pollenGate");
+        gate_nectar = hardwareMap.get(Servo.class, "nectarGate");
         
     }
 
@@ -171,54 +173,41 @@ public class TeleOp_Simple_Main extends OpMode {
     private void setMotorsDirections() {
         // Standard goBILDA mecanum setup: left side reversed.
         // If the robot drives backward when you push forward, swap all four.
-        frontLeft.setDirection(DcMotor.Direction.REVERSE);
-        backLeft.setDirection(DcMotor.Direction.REVERSE);
-        frontRight.setDirection(DcMotor.Direction.FORWARD);
-        backRight.setDirection(DcMotor.Direction.FORWARD);
+        frontLeft.setDirection(DcMotor.Direction.FORWARD);
+        backLeft.setDirection(DcMotor.Direction.FORWARD);
+        frontRight.setDirection(DcMotor.Direction.REVERSE);
+        backRight.setDirection(DcMotor.Direction.REVERSE);
         // Flip any of these if that mechanism spins the wrong way
-        intake.setDirection(DcMotor.Direction.FORWARD);
+        intake.setDirection(DcMotor.Direction.REVERSE);
         transfer.setDirection(DcMotor.Direction.FORWARD);
         shooter_nectar.setDirection(DcMotor.Direction.REVERSE);
-        shooter_pollen.setDirection(DcMotor.Direction.FORWARD);
+        shooter_pollen.setDirection(DcMotor.Direction.REVERSE);
     }
 
     private void shootAll() {
         shootPollen();
         shootNectar();
-         if (deltaV_nectar > Math.abs(tolerance_nectar) && deltaV_pollen > Math.abs(tolerance_pollen)) {
-             intake.setPower(0);
-             transfer.setPower(0);
-         }
     }
 
-    private void forceShootAll() {
-        gate_pollen.setPosition(open_gate_pollen);
-        gate_nectar.setPosition(open_gate_nectar);
-        shooter_nectar.setPower(1.0);
-        shooter_pollen.setPower(1.0);
-    }
+//    private void forceShootAll() {
+//        gate_pollen.setPosition(open_gate_pollen);
+//        gate_nectar.setPosition(open_gate_nectar);
+//        shooter_nectar.setPower(1.0);
+//        shooter_pollen.setPower(1.0);
+//    }
 
     private void shootPollen() {
         shooter_pollen.setVelocity(targetV_pollen);
-        if (deltaV_pollen < Math.abs(tolerance_pollen)) {
-            intake.setPower(INTAKE_POWER);
-            transfer.setPower(TRANSFER_POWER);
+        if (Math.abs(deltaV_pollen) < tolerance_pollen) {
             gate_pollen.setPosition(open_gate_pollen);
-        }
-        else {
-            gate_pollen.setPosition(close_gate_pollen);
         }
     }
 
+
     private void shootNectar() {
         shooter_nectar.setVelocity(targetV_nectar);
-        if (deltaV_nectar < Math.abs(tolerance_nectar)) {
-            intake.setPower(INTAKE_POWER);
-            transfer.setPower(TRANSFER_POWER);
+        if (Math.abs(deltaV_nectar) < tolerance_nectar) {
             gate_nectar.setPosition(open_gate_nectar);
-        }
-        else {
-            gate_nectar.setPosition(close_gate_nectar);
         }
     }
 
