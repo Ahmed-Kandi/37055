@@ -95,9 +95,11 @@ public class TeleOp_Simple_Main extends OpMode {
 
         telemetry.addData("Intake (A)", intake.getPower());
         telemetry.addData("Transfer (B)", transfer.getPower());
-        telemetry.addData("Nectar shooter (X)", shooter_nectar.getPower());
-        telemetry.addData("Pollen shooter (Y)", shooter_pollen.getPower());
-        telemetry.addData("Intake motor power", intake.getPower());
+        telemetry.addData("Nectar shooter velocity: ", shooter_nectar.getVelocity());
+        telemetry.addData("Pollen shooter velocity: ", shooter_pollen.getVelocity());
+        telemetry.addData("Pollen Servo position", gate_pollen.getPosition());
+        telemetry.addData("Pollen Nectar position", gate_nectar.getPosition());
+
 
         telemetry.update();
     }
@@ -180,7 +182,7 @@ public class TeleOp_Simple_Main extends OpMode {
         // Flip any of these if that mechanism spins the wrong way
         intake.setDirection(DcMotor.Direction.REVERSE);
         transfer.setDirection(DcMotor.Direction.FORWARD);
-        shooter_nectar.setDirection(DcMotor.Direction.REVERSE);
+        shooter_nectar.setDirection(DcMotor.Direction.FORWARD);
         shooter_pollen.setDirection(DcMotor.Direction.REVERSE);
     }
 
