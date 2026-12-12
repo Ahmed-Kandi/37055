@@ -60,6 +60,7 @@ public class TeleOp_Simple_Main extends OpMode {
         setHardwareMappings();
         setMotorsDirections();
         setMotorsBehaviors();
+        closeGates(); // start every match with both gates closed
     }
 
     @Override
@@ -80,6 +81,7 @@ public class TeleOp_Simple_Main extends OpMode {
         else {
             shooter_pollen.setVelocity(0);
             shooter_nectar.setVelocity(0);
+            closeGates();
         }
 //      if (gamepad1.x) {
 //            forceShootAll();
@@ -95,11 +97,9 @@ public class TeleOp_Simple_Main extends OpMode {
 
         telemetry.addData("Intake (A)", intake.getPower());
         telemetry.addData("Transfer (B)", transfer.getPower());
-        telemetry.addData("Nectar shooter velocity: ", shooter_nectar.getVelocity());
-        telemetry.addData("Pollen shooter velocity: ", shooter_pollen.getVelocity());
-        telemetry.addData("Pollen Servo position", gate_pollen.getPosition());
-        telemetry.addData("Pollen Nectar position", gate_nectar.getPosition());
-
+        telemetry.addData("Nectar shooter (X)", shooter_nectar.getPower());
+        telemetry.addData("Pollen shooter (Y)", shooter_pollen.getPower());
+        telemetry.addData("Intake motor power", intake.getPower());
 
         telemetry.update();
     }
@@ -127,7 +127,7 @@ public class TeleOp_Simple_Main extends OpMode {
     }
 
     private void setHardwareMappings() {
-        // Control Hub
+        // Control Hub ports: 0 frontLeft, 1 frontRight, 2 backRight, 3 backLeft
         frontLeft = hardwareMap.get(DcMotorEx.class, "frontLeft");
         frontRight = hardwareMap.get(DcMotorEx.class, "frontRight");
         backLeft = hardwareMap.get(DcMotorEx.class, "backLeft");
@@ -182,8 +182,8 @@ public class TeleOp_Simple_Main extends OpMode {
         // Flip any of these if that mechanism spins the wrong way
         intake.setDirection(DcMotor.Direction.REVERSE);
         transfer.setDirection(DcMotor.Direction.FORWARD);
-        shooter_nectar.setDirection(DcMotor.Direction.FORWARD);
-        shooter_pollen.setDirection(DcMotor.Direction.REVERSE);
+        shooter_nectar.setDirection(DcMotor.Direction.REVERSE);
+        shooter_pollen.setDirection(DcMotor.Direction.FORWARD);
     }
 
     private void shootAll() {
@@ -200,8 +200,12 @@ public class TeleOp_Simple_Main extends OpMode {
 
     private void shootPollen() {
         shooter_pollen.setVelocity(targetV_pollen);
+        // Gate opens only while the flywheel is at speed. A shot slows the wheel,
+        // which closes the gate until it recovers, so each ball leaves at the same speed.
         if (Math.abs(deltaV_pollen) < tolerance_pollen) {
             gate_pollen.setPosition(open_gate_pollen);
+        } else {
+            gate_pollen.setPosition(close_gate_pollen);
         }
     }
 
@@ -210,7 +214,14 @@ public class TeleOp_Simple_Main extends OpMode {
         shooter_nectar.setVelocity(targetV_nectar);
         if (Math.abs(deltaV_nectar) < tolerance_nectar) {
             gate_nectar.setPosition(open_gate_nectar);
+        } else {
+            gate_nectar.setPosition(close_gate_nectar);
         }
+    }
+
+    private void closeGates() {
+        gate_pollen.setPosition(close_gate_pollen);
+        gate_nectar.setPosition(close_gate_nectar);
     }
 
     private void measure() {

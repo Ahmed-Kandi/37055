@@ -15,7 +15,9 @@ dependencies {
     implementation 'org.firstinspires.ftc:Vision:11.2.1'
     implementation 'androidx.appcompat:appcompat:1.2.0'
     implementation 'com.pedropathing:revhub:3.0.1'
-    implementation 'com.pedropathing:tuning:1.0.0'
+    // Pedro tuning pulls in Sloth, which crashes the robot app with a class loading error.
+    // Nothing uses Pedro yet - re-enable when starting Pedro path tuning.
+    // implementation 'com.pedropathing:tuning:1.0.0'
 
 }
 
