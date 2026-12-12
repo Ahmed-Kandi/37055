@@ -15,14 +15,17 @@ import com.qualcomm.robotcore.hardware.Servo;
      - Tune for optimal velocity and PIDF values fo shooters (use testing programs in other classes)
      - Adjust tolerances
  */
-@TeleOp(name = "Main TeleOp")
+@TeleOp(name = "Main TeleOp_1")
 public class TeleOp_Simple_Main extends OpMode {
     static final double INTAKE_POWER = 1.0;
     static final double TRANSFER_POWER = 1.0;
     static final double NECTAR_SHOOTER_POWER = 1.0;
     static final double POLLEN_SHOOTER_POWER = 1.0;
-    static final double targetV_nectar = 1430; // placeholder; change value as needed
-    static final double targetV_pollen = 1250; // placeholder; change value as needed
+    static final double targetV_nectar = 2200; // placeholder; change value as needed
+    // Other values
+    // Pollen shooter: 1250
+    // Nectar shooter: 1430
+    static final double targetV_pollen = 200; // placeholder; change value as needed
 
 
     DcMotorEx frontLeft, frontRight, backLeft, backRight;
@@ -99,7 +102,8 @@ public class TeleOp_Simple_Main extends OpMode {
         telemetry.addData("Transfer (B)", transfer.getPower());
         telemetry.addData("Nectar shooter (X)", shooter_nectar.getPower());
         telemetry.addData("Pollen shooter (Y)", shooter_pollen.getPower());
-        telemetry.addData("Intake motor power", intake.getPower());
+        telemetry.addData("pollen shooter Velocity: ", shooter_pollen.getVelocity());
+        telemetry.addData("Nectar shooter Velocity: ", shooter_nectar.getVelocity());
 
         telemetry.update();
     }
@@ -134,8 +138,8 @@ public class TeleOp_Simple_Main extends OpMode {
         backRight = hardwareMap.get(DcMotorEx.class, "backRight");
 
         // Expansion Hub
-        shooter_nectar = hardwareMap.get(DcMotorEx.class, "shooter1");
-        shooter_pollen = hardwareMap.get(DcMotorEx.class, "shooter2");
+        shooter_nectar = hardwareMap.get(DcMotorEx.class, "shooter2");
+        shooter_pollen = hardwareMap.get(DcMotorEx.class, "shooter1");
         intake = hardwareMap.get(DcMotorEx.class, "intake");
         transfer = hardwareMap.get(DcMotorEx.class, "transfer");
         //Servos
