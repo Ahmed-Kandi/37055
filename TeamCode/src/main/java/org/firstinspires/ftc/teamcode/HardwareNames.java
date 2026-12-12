@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode;
 /**
  * Robot configuration names. These must match the Driver Station robot config exactly.
  *
- * Control Hub:   0 front_left, 1 front_right, 2 back_left, 3 back_right
+ * Control Hub:   0 frontLeft, 1 frontRight, 2 backRight, 3 backLeft
  * Expansion Hub: 0 intake, 1 transfer, 2 nectar, 3 pollen
  *
  * Ball paths:

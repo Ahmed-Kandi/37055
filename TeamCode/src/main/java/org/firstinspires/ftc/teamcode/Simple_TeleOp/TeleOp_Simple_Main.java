@@ -60,6 +60,7 @@ public class TeleOp_Simple_Main extends OpMode {
         setHardwareMappings();
         setMotorsDirections();
         setMotorsBehaviors();
+        closeGates(); // start every match with both gates closed
     }
 
     @Override
@@ -80,6 +81,7 @@ public class TeleOp_Simple_Main extends OpMode {
         else {
             shooter_pollen.setVelocity(0);
             shooter_nectar.setVelocity(0);
+            closeGates();
         }
 //      if (gamepad1.x) {
 //            forceShootAll();
@@ -125,7 +127,7 @@ public class TeleOp_Simple_Main extends OpMode {
     }
 
     private void setHardwareMappings() {
-        // Control Hub
+        // Control Hub ports: 0 frontLeft, 1 frontRight, 2 backRight, 3 backLeft
         frontLeft = hardwareMap.get(DcMotorEx.class, "frontLeft");
         frontRight = hardwareMap.get(DcMotorEx.class, "frontRight");
         backLeft = hardwareMap.get(DcMotorEx.class, "backLeft");
@@ -181,7 +183,7 @@ public class TeleOp_Simple_Main extends OpMode {
         intake.setDirection(DcMotor.Direction.REVERSE);
         transfer.setDirection(DcMotor.Direction.FORWARD);
         shooter_nectar.setDirection(DcMotor.Direction.REVERSE);
-        shooter_pollen.setDirection(DcMotor.Direction.REVERSE);
+        shooter_pollen.setDirection(DcMotor.Direction.FORWARD);
     }
 
     private void shootAll() {
@@ -198,8 +200,12 @@ public class TeleOp_Simple_Main extends OpMode {
 
     private void shootPollen() {
         shooter_pollen.setVelocity(targetV_pollen);
+        // Gate opens only while the flywheel is at speed. A shot slows the wheel,
+        // which closes the gate until it recovers, so each ball leaves at the same speed.
         if (Math.abs(deltaV_pollen) < tolerance_pollen) {
             gate_pollen.setPosition(open_gate_pollen);
+        } else {
+            gate_pollen.setPosition(close_gate_pollen);
         }
     }
 
@@ -208,7 +214,14 @@ public class TeleOp_Simple_Main extends OpMode {
         shooter_nectar.setVelocity(targetV_nectar);
         if (Math.abs(deltaV_nectar) < tolerance_nectar) {
             gate_nectar.setPosition(open_gate_nectar);
+        } else {
+            gate_nectar.setPosition(close_gate_nectar);
         }
+    }
+
+    private void closeGates() {
+        gate_pollen.setPosition(close_gate_pollen);
+        gate_nectar.setPosition(close_gate_nectar);
     }
 
     private void measure() {
