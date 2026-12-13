@@ -45,12 +45,12 @@ public class TeleOp_Simple_Main extends OpMode {
     double deltaV_nectar;
     double currentV_pollen;
     double currentV_nectar;
-    double tolerance_pollen = 110; // adjust as needed
+    double tolerance_pollen = 60; // adjust as needed
     double tolerance_nectar = 120; //adjust as needed
 
     //PIDFs - adjust all placeholder values once tuning is complete (as of Dec 6, all are still incomplete)
-    double kP_pol = 1.30;
-    double kI_pol = 1.05;
+    double kP_pol = 1.0;
+    double kI_pol = 4.0;
     double kD_pol = 0;
     double kF_pol = 10.5;
     double kP_nect = 1.65;
@@ -118,7 +118,7 @@ public class TeleOp_Simple_Main extends OpMode {
 
     private void robotCentricDrive() {
         double y = -gamepad1.left_stick_y; // Forward (stick y is negative when pushed up)
-        double x = gamepad1.left_stick_x * 1.1; // Strafe, scaled to counter imperfect strafing
+        double x = gamepad1.left_stick_x; // Strafe, scaled to counter imperfect strafing
         double rx = gamepad1.right_stick_x; // Rotate
 
         double frontLeftPower = y + x + rx;
@@ -127,10 +127,17 @@ public class TeleOp_Simple_Main extends OpMode {
         double backRightPower = y + x - rx;
 
         // Keep all powers in [-1, 1] while preserving their ratios
-//        double max =
-//                Math.max(1.0, Math.max(
-//                        Math.max(Math.abs(frontLeftPower), Math.abs(frontRightPower)),
-//                        Math.max(Math.abs(backLeftPower), Math.abs(backRightPower))));
+        double max =
+                Math.max(1.0, Math.max(
+                        Math.max(Math.abs(frontLeftPower), Math.abs(frontRightPower)),
+                        Math.max(Math.abs(backLeftPower), Math.abs(backRightPower))));
+        if (max > 1.0) {
+            frontLeftPower /= max;
+            backLeftPower /= max;
+            frontRightPower /= max;
+            backLeftPower /= max;
+
+        }
 
         frontLeft.setPower(frontLeftPower); // divide by max later if needed
         backLeft.setPower(backLeftPower);
