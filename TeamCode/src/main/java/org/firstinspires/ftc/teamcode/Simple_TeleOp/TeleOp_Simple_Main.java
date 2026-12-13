@@ -10,12 +10,12 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 /*
     What to find:
-     - all eight correct motor directions; reverse direction in code if needed
+     - all eight correct motor directions; reverse direction in codde if needed
      - servos' close and open positions, then input the value in code (need to test positions)
      - Tune for optimal velocity and PIDF values fo shooters (use testing programs in other classes)
      - Adjust tolerances
  */
-@TeleOp(name = "Main TeleOp_1")
+@TeleOp(name = "Main TeleOp_2")
 public class TeleOp_Simple_Main extends OpMode {
     static final double INTAKE_POWER = 1.0;
     static final double TRANSFER_POWER = 1.0;
@@ -25,7 +25,7 @@ public class TeleOp_Simple_Main extends OpMode {
     // Other values
     // Pollen shooter: 1250
     // Nectar shooter: 1430
-    static final double targetV_pollen = 1400; // placeholder; change value as needed
+    static final double targetV_pollen = 1490; // placeholder; change value as needed
 
 
     DcMotorEx frontLeft, frontRight, backLeft, backRight;
@@ -46,13 +46,14 @@ public class TeleOp_Simple_Main extends OpMode {
     double currentV_pollen;
     double currentV_nectar;
     double tolerance_pollen = 60; // adjust as needed
+    double tolerance_pollen_gate = 90;
     double tolerance_nectar = 120; //adjust as needed
 
     //PIDFs - adjust all placeholder values once tuning is complete (as of Dec 6, all are still incomplete)
-    double kP_pol = 1.0;
-    double kI_pol = 4.0;
-    double kD_pol = 0;
-    double kF_pol = 10.5;
+    double kP_pol = 4.0;
+    double kI_pol = 8.25;
+    double kD_pol = 2;
+    double kF_pol = 8.25;
     double kP_nect = 1.65;
     double kI_nect = 1.25;
     double kD_nect = 0;
@@ -223,12 +224,15 @@ public class TeleOp_Simple_Main extends OpMode {
         shooter_pollen.setVelocity(targetV_pollen);
         // Gate opens only while the flywheel is at speed. A shot slows the wheel,
         // which closes the gate until it recovers, so each ball leaves at the same speed.
-        if (Math.abs(deltaV_pollen) < tolerance_pollen) {
+        if (Math.abs(deltaV_pollen) < tolerance_pollen_gate) {
             gate_pollen.setPosition(open_gate_pollen);
-            intake.setPower(1.0);
-            transfer.setPower(1.0);
         } else {
             gate_pollen.setPosition(close_gate_pollen);
+        }
+
+        if(Math.abs(deltaV_pollen) < tolerance_pollen) {
+            intake.setPower(1.0);
+            transfer.setPower(1.0);
         }
     }
 
