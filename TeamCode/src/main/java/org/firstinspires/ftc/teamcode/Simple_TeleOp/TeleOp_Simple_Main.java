@@ -25,7 +25,7 @@ public class TeleOp_Simple_Main extends OpMode {
     // Other values
     // Pollen shooter: 1250
     // Nectar shooter: 1430
-    static final double targetV_pollen = 200; // placeholder; change value as needed
+    static final double targetV_pollen = 1400; // placeholder; change value as needed
 
 
     DcMotorEx frontLeft, frontRight, backLeft, backRight;
@@ -34,18 +34,18 @@ public class TeleOp_Simple_Main extends OpMode {
 
     // Gates
     Servo gate_pollen;
-    double open_gate_pollen = 0.4; // adjust gate values
-    double close_gate_pollen = 0.0;
+    double open_gate_pollen = 0.0; // adjust gate values
+    double close_gate_pollen = 0.30;
     Servo gate_nectar;
-    double open_gate_nectar = 0.4;
-    double close_gate_nectar = 0.6;
+    double open_gate_nectar = 0.0;
+    double close_gate_nectar = 0.30;
 
     // Shooter variables
     double deltaV_pollen;
     double deltaV_nectar;
     double currentV_pollen;
     double currentV_nectar;
-    double tolerance_pollen = 100; // adjust as needed
+    double tolerance_pollen = 110; // adjust as needed
     double tolerance_nectar = 120; //adjust as needed
 
     //PIDFs - adjust all placeholder values once tuning is complete (as of Dec 6, all are still incomplete)
@@ -70,16 +70,19 @@ public class TeleOp_Simple_Main extends OpMode {
     public void loop() {
         robotCentricDrive();
         measure();
-
         if (gamepad1.left_trigger > 0.2) {
-            intake.setPower(INTAKE_POWER);
-            transfer.setPower(TRANSFER_POWER);
-        } else { // switch to else if later
+            intake.setPower(INTAKE_POWER * gamepad1.left_trigger);
+            transfer.setPower(TRANSFER_POWER * gamepad1.left_trigger);
+        } else if (gamepad1.right_trigger > 0.2) { // switch to else if later
+            intake.setPower(-INTAKE_POWER * gamepad1.right_trigger);
+            transfer.setPower(-TRANSFER_POWER * gamepad1.right_trigger);
+        } else if (!gamepad1.a) {
             intake.setPower(0.0);
             transfer.setPower(0.0);
         }
+
         if (gamepad1.a) {
-            shootAll();
+            shootPollen();
         }
         else {
             shooter_pollen.setVelocity(0);
@@ -104,6 +107,11 @@ public class TeleOp_Simple_Main extends OpMode {
         telemetry.addData("Pollen shooter (Y)", shooter_pollen.getPower());
         telemetry.addData("pollen shooter Velocity: ", shooter_pollen.getVelocity());
         telemetry.addData("Nectar shooter Velocity: ", shooter_nectar.getVelocity());
+        telemetry.addData("Pollen Target Velocity: ", targetV_pollen);
+        telemetry.addData("P", kP_pol);
+        telemetry.addData("I", kI_pol);
+        telemetry.addData("D", kD_pol);
+        telemetry.addData("F", kF_pol);
 
         telemetry.update();
     }
@@ -143,7 +151,7 @@ public class TeleOp_Simple_Main extends OpMode {
         intake = hardwareMap.get(DcMotorEx.class, "intake");
         transfer = hardwareMap.get(DcMotorEx.class, "transfer");
         //Servos
-        gate_pollen = hardwareMap.get(Servo.class, "pollenGate");
+        gate_pollen = hardwareMap.get(Servo.class, "gate");
         gate_nectar = hardwareMap.get(Servo.class, "nectarGate");
         
     }
@@ -174,6 +182,8 @@ public class TeleOp_Simple_Main extends OpMode {
         shooter_pollen.setVelocityPIDFCoefficients(kP_pol, kI_pol, kD_pol, kF_pol);
         shooter_nectar.setVelocityPIDFCoefficients(kP_nect, kI_nect, kD_nect, kF_nect);
 
+        gate_pollen.setDirection(Servo.Direction.REVERSE);
+
     }
 
     private void setMotorsDirections() {
@@ -186,7 +196,7 @@ public class TeleOp_Simple_Main extends OpMode {
         // Flip any of these if that mechanism spins the wrong way
         intake.setDirection(DcMotor.Direction.REVERSE);
         transfer.setDirection(DcMotor.Direction.FORWARD);
-        shooter_nectar.setDirection(DcMotor.Direction.REVERSE);
+        shooter_nectar.setDirection(DcMotor.Direction.FORWARD);
         shooter_pollen.setDirection(DcMotor.Direction.FORWARD);
     }
 
@@ -208,6 +218,8 @@ public class TeleOp_Simple_Main extends OpMode {
         // which closes the gate until it recovers, so each ball leaves at the same speed.
         if (Math.abs(deltaV_pollen) < tolerance_pollen) {
             gate_pollen.setPosition(open_gate_pollen);
+            intake.setPower(1.0);
+            transfer.setPower(1.0);
         } else {
             gate_pollen.setPosition(close_gate_pollen);
         }
